@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>آلة حاسبة علمية + ثعبان + تتريس</title>
+  <style>
+    /* ---------- Reset & layout ---------- */
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#10b981;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter, system-ui, 'Segoe UI', Roboto, 'Noto Naskh Arabic', sans-serif}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#041023 0%, #07142b 100%);color:#e6eef6}
+    .app{max-width:1100px;margin:24px auto;padding:20px;display:grid;grid-template-columns:360px 1fr;gap:20px}
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+    h1{font-size:20px;margin:0}
+    .tabs{display:flex;gap:8px}
+    .tab{background:var(--glass);padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--muted)}
+    .tab.active{background:linear-gradient(90deg,#063046,#0b4660);color:#fff;border:1px solid rgba(255,255,255,0.04)}
+
+    /* ---------- Left panel: Calculator ---------- */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .calc{display:flex;flex-direction:column;height:680px}
+    .display{background:rgba(0,0,0,0.25);padding:12px;border-radius:10px;color:#eaf6ff;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
+    .expression{font-size:14px;color:var(--muted);word-break:break-all}
+    .result{font-size:28px;font-weight:700}
+
+    .btn-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+    button.btn{padding:14px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:#e6eef6;font-weight:600;cursor:pointer}
+    button.btn.op{background:linear-gradient(180deg,#0b3b2f,#0e2e1f);color:#dffcf0}
+    button.btn.special{background:linear-gradient(180deg,#1c2b44,#1a2740);color:#d4e8ff}
+    .wide{grid-column:span 2}
+
+    .footer-helpers{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:13px}
+
+    /* ---------- Right panel: Games ---------- */
+    .games{display:flex;flex-direction:column;gap:12px}
+    .game-card{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))}
+    .game-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    canvas{background:#071a2b;border-radius:8px;display:block;margin:auto}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .small-btn{padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:#012018;cursor:pointer}
+
+    /* responsive */
+    @media(max-width:900px){.app{grid-template-columns:1fr;}.calc{height:auto}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>آلة حاسبة علمية قوية + لعبة الثعبان + تتريس</h1>
+      <div class="tabs" role="tablist">
+        <div class="tab active" data-target="calc">الآلة الحاسبة</div>
+        <div class="tab" data-target="snake">لعبة الثعبان</div>
+        <div class="tab" data-target="tetris">تتريس</div>
+      </div>
+    </header>
+
+    <!-- Left: Calculator -->
+    <section class="card calc" id="calc">
+      <div class="display" id="display">
+        <div class="expression" id="expression">0</div>
+        <div class="result" id="result">0</div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn special" id="mc">MC</button>
+        <button class="btn special" id="mr">MR</button>
+        <button class="btn special" id="mplus">M+</button>
+        <button class="btn special" id="mminus">M-</button>
+        <button class="btn special" id="historyBtn">السجل</button>
+        <button class="btn special" id="clear">C</button>
+      </div>
+
+      <div class="btn-grid" id="buttons">
+        <!-- row: trig/log/etc -->
+        <button class="btn" data-val="sin(" title="sin">sin</button>
+        <button class="btn" data-val="cos(" title="cos">cos</button>
+        <button class="btn" data-val="tan(" title="tan">tan</button>
+        <button class="btn" data-val="log10(" title="log</button>
+        <button class="btn" data-val="ln(" title="ln">ln</button>
+        <button class="btn" data-val="sqrt(" title="sqrt">√</button>
+
+        <button class="btn" data-val="(">(</button>
+        <button class="btn" data-val=")">)</button>
+        <button class="btn" data-val="pi">π</button>
+        <button class="btn" data-val="e">e</button>
+        <button class="btn" data-val="^">^</button>
+        <button class="btn" data-val="!">!</button>
+
+        <button class="btn" data-val="7">7</button>
+        <button class="btn" data-val="8">8</button>
+        <button class="btn" data-val="9">9</button>
+        <button class="btn op" data-val="/">÷</button>
+        <button class="btn op" data-val="%">%</button>
+        <button class="btn" data-val="ans">ANS</button>
+
+        <button class="btn" data-val="4">4</button>
+        <button class="btn" data-val="5">5</button>
+        <button class="btn" data-val="6">6</button>
+        <button class="btn op" data-val="*">×</button>
+        <button class="btn" data-val="pow(" title="power func">pow(</button>
+        <button class="btn" data-val=",">,</button>
+
+        <button class="btn" data-val="1">1</button>
+        <button class="btn" data-val="2">2</button>
+        <button class="btn" data-val="3">3</button>
+        <button class="btn op" data-val="-">−</button>
+        <button class="btn" data-val="exp(" title="e^x">exp</button>
+        <button class="btn" data-val="sqrt2(" title="square of">x²</button>
+
+        <button class="btn wide" data-val="0">0</button>
+        <button class="btn" data-val=".">.</button>
+        <button class="btn op" id="equals">=</button>
+        <button class="btn op" data-val="+">+</button>
+      </div>
+
+      <div class="footer-helpers">
+        <div>اختصارات: مفاتيح الأرقام، + - * /، Enter =، Backspace لحذف</div>
+        <div>المخزن: M+, M-, MR, MC</div>
+      </div>
+
+      <details style="margin-top:10px;color:var(--muted);background:transparent;border-radius:8px;padding:8px">
+        <summary>ملاحظات & طرق الاستخدام</summary>
+        <ul>
+          <li>استخدم الدوال: sin(30) أو sin(pi/6) — الدوال تأخذ قيم بالراديان; لاستخدام درجات استخدم degToRad(x)</li>
+          <li>الرمز ^ يعمل للأسس (مثلاً 2^3)</li>
+          <li>! لحساب العامل (factorial) مثل 5! = 120</li>
+          <li>زر ANS يضع نتيجة آخر عملية</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Right: Games area (switchable) -->
+    <section class="games">
+      <!-- Snake -->
+      <div class="game-card" id="snake" style="display:none">
+        <div class="game-header">
+          <div><strong>لعبة الثعبان</strong> — الأسهم / WASD للتحكم</div>
+          <div class="controls">
+            <button class="small-btn" id="snakeStart">ابدأ</button>
+            <button class="small-btn" id="snakePause">إيقاف مؤقت</button>
+            <button class="small-btn" id="snakeReset">إعادة</button>
+            <div id="snakeScore" style="padding:8px;color:var(--muted)">النتيجة: 0</div>
+          </div>
+        </div>
+        <canvas id="snakeCanvas" width="560" height="400"></canvas>
+      </div>
+
+      <!-- Tetris -->
+      <div class="game-card" id="tetris" style="display:none">
+        <div class="game-header">
+          <div><strong>تتريس</strong> — الأسهم لتحريك / مسافة للدوران</div>
+          <div class="controls">
+            <button class="small-btn" id="tetrisStart">ابدأ</button>
+            <button class="small-btn" id="tetrisPause">إيقاف</button>
+            <button class="small-btn" id="tetrisReset">إعادة</button>
+            <div id="tetrisScore" style="padding:8px;color:var(--muted)">النتيجة: 0</div>
+          </div>
+        </div>
+        <canvas id="tetrisCanvas" width="300" height="600"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  // ---------- Tabs behavior ----------
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const target=t.dataset.target;
+    document.getElementById('calc').style.display = target==='calc' ? 'flex' : 'none';
+    document.getElementById('snake').style.display = target==='snake' ? 'block' : 'none';
+    document.getElementById('tetris').style.display = target==='tetris' ? 'block' : 'none';
+  }));
+
+  // ---------- Calculator logic ----------
+  (function(){
+    const exprEl = document.getElementById('expression');
+    const resEl = document.getElementById('result');
+    let expr = '';
+    let memory = 0;
+    let lastAns = 0;
+    const history = [];
+
+    function render(){
+      exprEl.textContent = expr || '0';
+      resEl.textContent = '';
+    }
+
+    function safeEval(s){
+      // sanitize: allow digits, operators, parentheses, , dot, letters for function names
+      // Replace ^ with **, factorial, percent, constants and functions to Math.*
+      try{
+        let t = s.replace(/\^/g,'**');
+        t = t.replace(/\bpi\b/gi, 'Math.PI');
+        t = t.replace(/\be\b/g, 'Math.E');
+        t = t.replace(/\blog10\(/g,'Math.log10(');
+        t = t.replace(/\bln\(/g,'Math.log(');
+        t = t.replace(/\bsin\(/g,'Math.sin(');
+        t = t.replace(/\bcos\(/g,'Math.cos(');
+        t = t.replace(/\btan\(/g,'Math.tan(');
+        t = t.replace(/\bsqrt\(/g,'Math.sqrt(');
+        t = t.replace(/\bpow\(/g,'Math.pow(');
+        t = t.replace(/\bexp\(/g,'Math.exp(');
+        t = t.replace(/\bans\b/gi, String(lastAns));
+        // handle percent: convert x% to (x/100)
+        t = t.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+        // factorial handling: replace n! with fact(n)
+        t = t.replace(/(\d+)!/g, 'fact($1)');
+
+        // allow Math.pow via ** or pow()
+        // define helper functions and evaluate in a Function scope
+        const fn = new Function('fact','Math', 'return ('+t+');');
+        const res = fn(factorial, Math);
+        if(typeof res === 'number' && isFinite(res)) return res;
+        throw new Error('نتيجة غير صالحة');
+      }catch(e){
+        throw e;
+      }
+    }
+
+    function factorial(n){
+      n = Number(n);
+      if(!Number.isInteger(n) || n<0) throw new Error('عامل غير معرف');
+      let r=1; for(let i=2;i<=n;i++) r*=i; return r;
+    }
+
+    document.getElementById('buttons').addEventListener('click', e=>{
+      const b = e.target.closest('button[data-val]');
+      if(!b) return;
+      const v = b.dataset.val;
+      if(v==='ans'){ expr += 'ANS'; }
+      else expr += v;
+      render();
+    });
+
+    document.getElementById('clear').addEventListener('click', ()=>{ expr=''; render(); });
+    document.getElementById('equals').addEventListener('click', ()=>{
+      if(!expr) return;
+      try{
+        const value = safeEval(expr);
+        lastAns = value;
+        resEl.textContent = String(value);
+        history.unshift({expr, value, date: new Date().toISOString()});
+        expr = String(value);
+      }catch(err){ resEl.textContent = 'خطأ'; }
+    });
+
+    // memory buttons
+    document.getElementById('mplus').addEventListener('click', ()=>{ memory += Number(lastAns||0); document.getElementById('result').textContent='M='+memory; });
+    document.getElementById('mminus').addEventListener('click', ()=>{ memory -= Number(lastAns||0); document.getElementById('result').textContent='M='+memory; });
+    document.getElementById('mr').addEventListener('click', ()=>{ expr += String(memory); render(); });
+    document.getElementById('mc').addEventListener('click', ()=>{ memory = 0; document.getElementById('result').textContent='M cleared'; });
+
+    // history
+    document.getElementById('historyBtn').addEventListener('click', ()=>{
+      if(history.length===0){ alert('لا يوجد سجل بعد'); return; }
+      const lines = history.slice(0,20).map(h=>h.expr + ' = ' + h.value).join('\n');
+      alert('السجل (آخر 20):\n'+lines);
+    });
+
+    // keyboard support
+    window.addEventListener('keydown', e=>{
+      if(e.key === 'Enter'){ document.getElementById('equals').click(); }
+      else if(e.key === 'Backspace'){ expr = expr.slice(0,-1); render(); }
+      else if(e.key.match(/[0-9\.\+\-\*\/\(\)\^%,]/)){ expr += e.key; render(); }
+      // simple mapping for functions
+      else if(e.key === 'p'){ expr += 'pi'; render(); }
+    });
+
+    render();
+  })();
+
+  // ---------- Snake game ----------
+  (function(){
+    const canvas = document.getElementById('snakeCanvas');
+    const ctx = canvas.getContext('2d');
+    const grid = 20; // size per cell
+    const cols = Math.floor(canvas.width / grid);
+    const rows = Math.floor(canvas.height / grid);
+    let snake, dir, food, running, score, loopId;
+
+    function reset(){
+      snake = [{x:Math.floor(cols/2), y:Math.floor(rows/2)}];
+      dir = {x:1,y:0};
+      placeFood();
+      score = 0; running = false; updateScore(); draw();
+      if(loopId) cancelAnimationFrame(loopId);
+    }
+    function placeFood(){
+      food = {x:Math.floor(Math.random()*cols), y:Math.floor(Math.random()*rows)};
+      // avoid placing on snake
+      if(snake.some(s=>s.x===food.x && s.y===food.y)) placeFood();
+    }
+    function draw(){
+      ctx.fillStyle = '#041826'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      // draw food
+      ctx.fillStyle = '#ff4666'; ctx.fillRect(food.x*grid, food.y*grid, grid-2, grid-2);
+      // draw snake
+      ctx.fillStyle = '#54e3a6'; snake.forEach((s,i)=>{
+        ctx.fillRect(s.x*grid, s.y*grid, grid-2, grid-2);
+      });
+    }
+    function step(){
+      const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+      // wrap-around
+      head.x = (head.x + cols) % cols;
+      head.y = (head.y + rows) % rows;
+      // collision with self?
+      if(snake.some(s=>s.x===head.x && s.y===head.y)){ gameOver(); return; }
+      snake.unshift(head);
+      if(head.x===food.x && head.y===food.y){ score+=10; placeFood(); updateScore(); }
+      else snake.pop();
+      draw();
+    }
+    function gameLoop(){
+      step();
+      loopId = setTimeout(()=>{ if(running) requestAnimationFrame(gameLoop); }, 100 - Math.min(60, Math.floor(score/10)) );
+    }
+    function start(){ if(running) return; running=true; gameLoop(); }
+    function pause(){ running=false; }
+    function gameOver(){ running=false; alert('انتهت اللعبة! نتيجتك: '+score); reset(); }
+    function updateScore(){ document.getElementById('snakeScore').textContent='النتيجة: '+score; }
+
+    document.getElementById('snakeStart').addEventListener('click', ()=>{ start(); });
+    document.getElementById('snakePause').addEventListener('click', ()=>{ pause(); });
+    document.getElementById('snakeReset').addEventListener('click', ()=>{ reset(); });
+
+    window.addEventListener('keydown', e=>{
+      const k = e.key;
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(k)){
+        if(k==='ArrowUp' || k==='w') { if(dir.y!==1) dir={x:0,y:-1}; }
+        if(k==='ArrowDown' || k==='s') { if(dir.y!==-1) dir={x:0,y:1}; }
+        if(k==='ArrowLeft' || k==='a') { if(dir.x!==1) dir={x:-1,y:0}; }
+        if(k==='ArrowRight' || k==='d') { if(dir.x!==-1) dir={x:1,y:0}; }
+      }
+    });
+
+    reset();
+  })();
+
+  // ---------- Tetris (simple) ----------
+  (function(){
+    const canvas = document.getElementById('tetrisCanvas');
+    const ctx = canvas.getContext('2d');
+    const COLS = 10; const ROWS = 20; const BLOCK = canvas.width / COLS;
+    let board, current, nextPiece, running=false, score=0, dropInterval=600, dropTimer=null;
+
+    const SHAPES = {
+      I: [[1,1,1,1]],
+      J: [[1,0,0],[1,1,1]],
+      L: [[0,0,1],[1,1,1]],
+      O: [[1,1],[1,1]],
+      S: [[0,1,1],[1,1,0]],
+      T: [[0,1,0],[1,1,1]],
+      Z: [[1,1,0],[0,1,1]]
+    };
+    const COLORS = {I:'#00f0f0',J:'#0000f0',L:'#f0a000',O:'#f0f000',S:'#00f000',T:'#a000f0',Z:'#f00000'};
+
+    function makeEmpty(){ return Array.from({length:ROWS}, ()=>Array(COLS).fill(0)); }
+    function newPiece(){ const keys = Object.keys(SHAPES); const k = keys[Math.floor(Math.random()*keys.length)]; return {shape:SHAPES[k].map(r=>r.slice()), x:Math.floor((COLS - SHAPES[k][0].length)/2), y:0, key:k}; }
+
+    function draw(){ ctx.fillStyle='#071a2b'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      // draw board
+      for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(board[r][c]) drawBlock(c,r, COLORS[board[r][c]] || '#888');
+      // draw current
+      if(current) for(let r=0;r<current.shape.length;r++) for(let c=0;c<current.shape[r].length;c++) if(current.shape[r][c]) drawBlock(current.x+c, current.y+r, COLORS[current.key]);
+    }
+    function drawBlock(x,y,color){ ctx.fillStyle = color; ctx.fillRect(x*BLOCK+1, y*BLOCK+1, BLOCK-2, BLOCK-2); }
+
+    function collide(shape,x,y){
+      for(let r=0;r<shape.length;r++) for(let c=0;c<shape[r].length;c++) if(shape[r][c]){
+        const nx = x+c, ny = y+r;
+        if(nx<0||nx>=COLS||ny>=ROWS) return true;
+        if(ny>=0 && board[ny][nx]) return true;
+      }
+      return false;
+    }
+    function rotate(shape){ const H = shape.length, W = shape[0].length; const res = Array.from({length:W}, ()=>Array(H).fill(0)); for(let r=0;r<H;r++) for(let c=0;c<W;c++) res[c][H-1-r]=shape[r][c]; return res; }
+
+    function freeze(){
+      for(let r=0;r<current.shape.length;r++) for(let c=0;c<current.shape[r].length;c++) if(current.shape[r][c]){
+        const px = current.x + c, py = current.y + r; if(py>=0) board[py][px] = current.key;
+      }
+      // clear lines
+      let lines=0;
+      outer: for(let r=ROWS-1;r>=0;r--){ if(board[r].every(v=>v)){ board.splice(r,1); board.unshift(Array(COLS).fill(0)); lines++; r++; }}
+      if(lines>0) score += [0,40,100,300,1200][lines] || (lines*100);
+      document.getElementById('tetrisScore').textContent = 'النتيجة: '+score;
+      current = nextPiece || newPiece(); nextPiece = newPiece();
+      if(collide(current.shape,current.x,current.y)) { gameOver(); }
+    }
+
+    function drop(){ if(!current) return; current.y++; if(collide(current.shape,current.x,current.y)){ current.y--; freeze(); } }
+    function move(dir){ if(!current) return; current.x += dir; if(collide(current.shape,current.x,current.y)) current.x -= dir; }
+    function rotateCurrent(){ if(!current) return; const r = rotate(current.shape); if(!collide(r,current.x,current.y)) current.shape = r; }
+
+    function gameLoop(){ drop(); draw(); if(running) dropTimer = setTimeout(gameLoop, dropInterval); }
+    function start(){ if(running) return; board = makeEmpty(); current = newPiece(); nextPiece = newPiece(); score=0; running=true; document.getElementById('tetrisScore').textContent='النتيجة: 0'; gameLoop(); }
+    function pause(){ running=false; if(dropTimer) clearTimeout(dropTimer); }
+    function reset(){ pause(); board = makeEmpty(); current=null; nextPiece=null; score=0; draw(); }
+    function gameOver(){ pause(); alert('انتهت اللعبة! نتيجتك: '+score); reset(); }
+
+    document.getElementById('tetrisStart').addEventListener('click', ()=>start());
+    document.getElementById('tetrisPause').addEventListener('click', ()=>pause());
+    document.getElementById('tetrisReset').addEventListener('click', ()=>reset());
+
+    window.addEventListener('keydown', e=>{
+      if(!running) return;
+      if(e.key==='ArrowLeft') move(-1);
+      if(e.key==='ArrowRight') move(1);
+      if(e.key==='ArrowDown') { drop(); }
+      if(e.key===' ') rotateCurrent();
+      draw();
+    });
+
+    // initial draw
+    reset(); draw();
+  })();
+
+  </script>
+</body>
+</html>
